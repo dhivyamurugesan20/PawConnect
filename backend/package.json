@@ -1,0 +1,19 @@
+{
+  "name": "pawconnect-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "REST API backend for the PawConnect pet adoption platform (Node.js + MySQL).",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node src/db/seed.js",
+    "test": "node --test tests/api.test.js"
+  },
+  "dependencies": {
+    "mysql2": "^3.27.0"
+  }
+}
