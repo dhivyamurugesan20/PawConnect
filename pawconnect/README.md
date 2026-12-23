@@ -25,3 +25,6 @@ Uses `AppContext` and `useLocalStorage`.
 - Adoption application form and validation
 
 - Adopter and Shelter dashboards
+
+## Contributing
+Open a pull request against `main`.
