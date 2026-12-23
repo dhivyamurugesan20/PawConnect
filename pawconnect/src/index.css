@@ -1,0 +1,16 @@
+@tailwind base;@tailwind components;@tailwind utilities;
+@layer base{body{@apply bg-cream text-ink font-body antialiased}h1,h2,h3,h4{@apply font-head font-extrabold}}
+@layer components{
+.btn{@apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50}
+.btn-primary{@apply btn bg-primary text-white hover:bg-[#3b6651] shadow-md shadow-primary/20}
+.btn-ghost{@apply btn border border-primary/30 text-primary hover:bg-sage/40}
+.btn-peach{@apply btn bg-peach text-ink hover:brightness-95}
+.card{@apply bg-white rounded-3xl shadow-[0_8px_30px_rgba(71,122,96,.10)]}
+.input{@apply w-full rounded-xl border border-sage bg-white px-4 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20}
+.label{@apply mb-1 block text-sm font-semibold}
+.err{@apply mt-1 text-xs text-red-600}
+.page{animation:fade .35s ease}
+.skel{@apply animate-pulse rounded-3xl bg-sage/40}
+}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.page{animation:none}.skel{animation:none}}
