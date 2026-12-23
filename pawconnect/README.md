@@ -21,3 +21,5 @@ Uses `AppContext` and `useLocalStorage`.
 
 ## Features
 - Pet discovery and filtering
+
+- Adoption application form and validation
