@@ -18,3 +18,6 @@ Run `npm run build` inside `pawconnect/`.
 
 ## State Management
 Uses `AppContext` and `useLocalStorage`.
+
+## Features
+- Pet discovery and filtering
