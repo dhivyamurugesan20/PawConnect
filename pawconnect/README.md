@@ -15,3 +15,6 @@ Run `npm run build` inside `pawconnect/`.
 ## Structure
 - `src/components`: Reusable UI components
 - `src/pages`: Route pages
+
+## State Management
+Uses `AppContext` and `useLocalStorage`.
