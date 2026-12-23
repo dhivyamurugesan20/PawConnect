@@ -7,3 +7,7 @@ Run `npm install && npm run dev` inside `pawconnect/`.
 
 ## Production Build
 Run `npm run build` inside `pawconnect/`.
+
+## Tech Stack
+- React + Vite
+- Tailwind CSS
