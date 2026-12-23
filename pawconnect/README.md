@@ -1,0 +1,30 @@
+# PawConnect – Pet Adoption Platform
+npm install && npm run dev
+Demo logins (password demo123): adopter@pawconnect.com / shelter@pawconnect.com
+
+## Local Setup
+Run `npm install && npm run dev` inside `pawconnect/`.
+
+## Production Build
+Run `npm run build` inside `pawconnect/`.
+
+## Tech Stack
+- React + Vite
+- Tailwind CSS
+
+## Structure
+- `src/components`: Reusable UI components
+- `src/pages`: Route pages
+
+## State Management
+Uses `AppContext` and `useLocalStorage`.
+
+## Features
+- Pet discovery and filtering
+
+- Adoption application form and validation
+
+- Adopter and Shelter dashboards
+
+## Contributing
+Open a pull request against `main`.
