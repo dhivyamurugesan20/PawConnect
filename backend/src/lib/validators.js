@@ -9,7 +9,7 @@ export const YES_NO = ['Yes', 'No'];
 export const APP_STATUSES = ['Pending', 'Approved', 'Rejected'];
 
 export const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v ?? '').trim());
-export const isPhone = (v) => /^[0-9+\-\s]{10,14}$/.test(String(v ?? '').trim());
+export const isPhone = (v) => /^[0-9+\-\s]{10,16}$/.test(String(v ?? '').trim());
 export const isRequired = (v) => String(v ?? '').trim().length > 0;
 
 export function parseAgeYears(ageText) {

@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { Router, HttpError, readJsonBody, sendJson, runHandlers } from './lib/http.js';
 import { createAuthMiddleware } from './middleware/auth.js';
+import { attachRequestId, createRequestLogger } from './middleware/logger.js';
 import { registerAuthRoutes } from './routes/auth.routes.js';
 import { registerUserRoutes } from './routes/user.routes.js';
 import { registerPetRoutes } from './routes/pet.routes.js';
@@ -45,7 +46,13 @@ export function createApp({ db, config }) {
   registerApplicationRoutes(router, { db, auth });
   registerNotificationRoutes(router, { db, auth });
 
+  const logRequest = createRequestLogger({ enabled: config.nodeEnv !== 'test' });
+
   const server = http.createServer(async (req, res) => {
+    const startTime = process.hrtime.bigint();
+    const requestId = attachRequestId(req, res);
+    logRequest(req, res, { requestId, startTime });
+
     applySecurityHeaders(res);
     applyCors(req, res, config);
 

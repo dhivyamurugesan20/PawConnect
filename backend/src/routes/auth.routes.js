@@ -7,9 +7,18 @@ import {
 import { HttpError, sendJson } from '../lib/http.js';
 import { formatUser } from '../lib/formatters.js';
 import { validateRegister, validateLogin, isEmail } from '../lib/validators.js';
+import { runInTransaction } from '../db/connection.js';
+import { createRateLimiter } from '../middleware/rateLimit.js';
 
 export function registerAuthRoutes(router, { db, config, auth }) {
-  router.post('/api/auth/register', async ({ body, res }) => {
+  const authLimiter = createRateLimiter({
+    windowMs: 60_000,
+    max: 20,
+    keyPrefix: 'auth',
+    message: 'Too many authentication attempts. Please wait a minute and try again.',
+  });
+
+  router.post('/api/auth/register', authLimiter, async ({ body, res }) => {
     const errors = validateRegister(body);
     if (Object.keys(errors).length > 0) {
       throw new HttpError(400, 'Validation failed.', errors);
@@ -56,7 +65,7 @@ export function registerAuthRoutes(router, { db, config, auth }) {
     });
   });
 
-  router.post('/api/auth/login', async ({ body, res }) => {
+  router.post('/api/auth/login', authLimiter, async ({ body, res }) => {
     const errors = validateLogin(body);
     if (Object.keys(errors).length > 0) {
       throw new HttpError(400, 'Validation failed.', errors);
@@ -86,7 +95,7 @@ export function registerAuthRoutes(router, { db, config, auth }) {
     sendJson(res, 200, { user });
   });
 
-  router.post('/api/auth/forgot-password', async ({ body, res }) => {
+  router.post('/api/auth/forgot-password', authLimiter, async ({ body, res }) => {
     if (!isEmail(body.email)) {
       throw new HttpError(400, 'Validation failed.', { email: 'Enter a valid email' });
     }
@@ -130,5 +139,38 @@ export function registerAuthRoutes(router, { db, config, auth }) {
     const newHash = hashPassword(newPassword);
     await db.execute('UPDATE users SET password_hash = ? WHERE id = ?', [newHash, userRow.id]);
     sendJson(res, 200, { message: 'Password updated successfully.' });
+  });
+
+  router.post('/api/auth/reset-password', authLimiter, async ({ body, res }) => {
+    const token = String(body.token || '').trim();
+    const newPassword = String(body.newPassword ?? '');
+    if (!token) {
+      throw new HttpError(400, 'Reset token is required.', { token: 'Reset token is required' });
+    }
+    if (newPassword.length < 6) {
+      throw new HttpError(400, 'Validation failed.', {
+        newPassword: 'Use at least 6 characters',
+      });
+    }
+
+    const [rows] = await db.execute(
+      'SELECT * FROM password_resets WHERE token = ? AND used = 0 LIMIT 1',
+      [token]
+    );
+    const resetRow = rows[0];
+    if (!resetRow || new Date(resetRow.expires_at).getTime() <= Date.now()) {
+      throw new HttpError(400, 'Invalid or expired reset token.');
+    }
+
+    const newHash = hashPassword(newPassword);
+    await runInTransaction(db, async (conn) => {
+      await conn.execute('UPDATE users SET password_hash = ? WHERE id = ?', [
+        newHash,
+        resetRow.user_id,
+      ]);
+      await conn.execute('UPDATE password_resets SET used = 1 WHERE id = ?', [resetRow.id]);
+    });
+
+    sendJson(res, 200, { message: 'Password has been reset successfully. You can now log in.' });
   });
 }

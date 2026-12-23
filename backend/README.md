@@ -78,8 +78,9 @@ Pass `Authorization: Bearer <token>` on protected endpoints.
 | `GET` | `/api/health` | Public | Server & MySQL health check |
 | `GET` | `/api/stats` | Public | Platform counts |
 | `GET` | `/api/stories` | Public | Adoption success stories |
-| `POST` | `/api/contact` | Public | Submit contact form |
-| `POST` | `/api/newsletter` | Public | Subscribe to newsletter |
+| `GET` | `/api/shelters` | Public | Partner shelter directory with pet counts |
+| `POST` | `/api/contact` | Public | Submit contact form (rate limited) |
+| `POST` | `/api/newsletter` | Public | Subscribe to newsletter (rate limited) |
 | `POST` | `/api/uploads` | User | Upload base64 image (`{ dataUrl }`) |
 | `GET` | `/uploads/:filename` | Public | Serve uploaded image |
 
@@ -90,7 +91,8 @@ Pass `Authorization: Bearer <token>` on protected endpoints.
 | `POST` | `/api/auth/register` | Public | Register `adopter` or `shelter` |
 | `POST` | `/api/auth/login` | Public | Log in and get JWT + user |
 | `GET` | `/api/auth/me` | User | Current user profile |
-| `POST` | `/api/auth/forgot-password` | Public | Generate password reset token |
+| `POST` | `/api/auth/forgot-password` | Public | Generate password reset token (rate limited) |
+| `POST` | `/api/auth/reset-password` | Public | Complete password reset using token (rate limited) |
 | `POST` | `/api/auth/change-password` | User | Change password |
 | `PATCH` | `/api/users/me` | User | Update profile & notification preferences |
 | `GET` | `/api/users/me/stats` | User | Role-specific dashboard stats & upcoming visits |
@@ -119,6 +121,37 @@ Pass `Authorization: Bearer <token>` on protected endpoints.
 | `POST` | `/api/applications` | Adopter | Submit application |
 | `PATCH` | `/api/applications/:id/status` | Shelter owner | Approve (atomic transaction) or reject |
 | `PATCH` | `/api/applications/:id/visit` | Applicant | Book future meet-and-greet visit |
+| `DELETE` | `/api/applications/:id` | Applicant | Withdraw a pending application |
 | `GET` | `/api/notifications` | User | Notifications + `unreadCount` |
 | `PATCH` | `/api/notifications/:id/read` | User | Mark one read |
 | `PATCH` | `/api/notifications/read-all` | User | Mark all read |
+
+## Middleware & Response Headers
+
+- **Request Tracing:** Every response includes `X-Request-Id` and logs method, path, status, and duration in ms (disabled when `NODE_ENV=test`).
+- **Rate Limiting:** Auth endpoints (`20 req/min`) and public form endpoints (`15 req/min`) return `X-RateLimit-Limit`, `X-RateLimit-Remaining`, and `429 Too Many Requests` with `Retry-After` when exceeded.
+
+## Quick Test Commands
+
+```bash
+npm run test:unit   # runs crypto, validator, and formatter unit tests (no MySQL required)
+npm test            # runs unit + full MySQL integration tests
+```
+
+## Example `curl` Requests
+
+```bash
+# Health check
+curl http://127.0.0.1:5000/api/health
+
+# Filter available dogs in Chennai
+curl "http://127.0.0.1:5000/api/pets?type=Dog&loc=Chennai&status=Available"
+
+# Partner shelter directory
+curl http://127.0.0.1:5000/api/shelters
+
+# Log in as demo adopter
+curl -X POST http://127.0.0.1:5000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d "{\"email\":\"adopter@pawconnect.com\",\"password\":\"demo123\"}"
+```
