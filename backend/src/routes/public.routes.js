@@ -2,8 +2,16 @@ import { HttpError, sendJson } from '../lib/http.js';
 import { formatStory } from '../lib/formatters.js';
 import { validateContactInput, isEmail } from '../lib/validators.js';
 import { saveBase64Image, serveUploadFile } from '../lib/uploads.js';
+import { createRateLimiter } from '../middleware/rateLimit.js';
 
 export function registerPublicRoutes(router, { db, config, auth }) {
+  const formLimiter = createRateLimiter({
+    windowMs: 60_000,
+    max: 15,
+    keyPrefix: 'public-form',
+    message: 'Too many submissions. Please wait a minute and try again.',
+  });
+
   router.get('/api/health', async ({ res }) => {
     await db.query('SELECT 1 AS ok');
     sendJson(res, 200, {
@@ -51,7 +59,39 @@ export function registerPublicRoutes(router, { db, config, auth }) {
     sendJson(res, 200, { stories: rows.map(formatStory) });
   });
 
-  router.post('/api/contact', async ({ body, res }) => {
+  router.get('/api/shelters', async ({ res }) => {
+    const [rows] = await db.query(
+      `SELECT
+         u.id,
+         u.name,
+         u.email,
+         u.phone,
+         u.city,
+         COUNT(p.id) AS totalPets,
+         COALESCE(SUM(CASE WHEN p.status = 'Available' THEN 1 ELSE 0 END), 0) AS availablePets,
+         COALESCE(SUM(CASE WHEN p.status = 'Adopted' THEN 1 ELSE 0 END), 0) AS adoptedPets
+       FROM users u
+       LEFT JOIN pets p ON p.shelter_id = u.id
+       WHERE u.role = 'shelter'
+       GROUP BY u.id, u.name, u.email, u.phone, u.city
+       ORDER BY u.name ASC`
+    );
+
+    const shelters = rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      email: r.email,
+      phone: r.phone || '',
+      city: r.city || '',
+      totalPets: Number(r.totalPets || 0),
+      availablePets: Number(r.availablePets || 0),
+      adoptedPets: Number(r.adoptedPets || 0),
+    }));
+
+    sendJson(res, 200, { shelters, total: shelters.length });
+  });
+
+  router.post('/api/contact', formLimiter, async ({ body, res }) => {
     const errors = validateContactInput(body);
     if (Object.keys(errors).length > 0) {
       throw new HttpError(400, 'Validation failed.', errors);
@@ -76,7 +116,7 @@ export function registerPublicRoutes(router, { db, config, auth }) {
     });
   });
 
-  router.post('/api/newsletter', async ({ body, res }) => {
+  router.post('/api/newsletter', formLimiter, async ({ body, res }) => {
     if (!isEmail(body.email)) {
       throw new HttpError(400, 'Enter a valid email address', {
         email: 'Enter a valid email address',
