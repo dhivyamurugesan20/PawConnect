@@ -6,7 +6,7 @@ Demo logins (password demo123): adopter@pawconnect.com / shelter@pawconnect.com
 Run `npm install && npm run dev` inside `pawconnect/`.
 
 ## Production Build
-Run `npm run build` inside `pawconnect/`.
+Run `npm run build` inside `pawconnect/`. 
 
 ## Tech Stack
 - React + Vite
