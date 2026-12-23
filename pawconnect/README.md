@@ -28,3 +28,5 @@ Uses `AppContext` and `useLocalStorage`.
 
 ## Contributing
 Open a pull request against `main`.
+
+<!-- Feature update 33 -->
