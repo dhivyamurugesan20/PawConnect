@@ -316,4 +316,33 @@ export function registerApplicationRoutes(router, { db, auth }) {
       });
     }
   );
+
+  router.delete(
+    '/api/applications/:id',
+    auth.requireAuth,
+    auth.requireRole('adopter'),
+    async ({ params, user, res }) => {
+      const [rows] = await db.execute(`${APP_SELECT} WHERE a.id = ?`, [params.id]);
+      const target = rows[0];
+      if (!target) {
+        throw new HttpError(404, 'Application not found.');
+      }
+
+      const isOwner =
+        target.user_id === user.id ||
+        String(target.user_email).toLowerCase() === user.email.toLowerCase();
+      if (!isOwner) {
+        throw new HttpError(403, 'You can only withdraw your own application.');
+      }
+      if (target.status !== 'Pending') {
+        throw new HttpError(409, 'Only pending applications can be withdrawn.');
+      }
+
+      await db.execute('DELETE FROM applications WHERE id = ?', [target.id]);
+      sendJson(res, 200, {
+        message: `Application for ${target.pet_name} withdrawn`,
+        id: target.id,
+      });
+    }
+  );
 }
