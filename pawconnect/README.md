@@ -11,3 +11,7 @@ Run `npm run build` inside `pawconnect/`.
 ## Tech Stack
 - React + Vite
 - Tailwind CSS
+
+## Structure
+- `src/components`: Reusable UI components
+- `src/pages`: Route pages
